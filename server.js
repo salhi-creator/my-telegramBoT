@@ -11,8 +11,57 @@ dotenv.config();
 const port = process.env.PORT || 3500;
 const server = http.createServer(app);
 app.use(express.json());
+
+const sagePosterHealthUrl = process.env.SAGEPOSTER_URL
+  ? `${process.env.SAGEPOSTER_URL.replace(/\/+$/, "")}/health`
+  : null;
+const healthCheckIntervalMs = 20_000;
+let sagePosterHealth = {
+  status: sagePosterHealthUrl ? "unknown" : "not_configured",
+  checkedAt: null,
+};
+let healthCheckInProgress = false;
+
+async function checkSagePosterHealth() {
+  if (!sagePosterHealthUrl || healthCheckInProgress) return;
+
+  healthCheckInProgress = true;
+  try {
+    const response = await axios.get(sagePosterHealthUrl, { timeout: 5_000 });
+    sagePosterHealth = {
+      status: "healthy",
+      statusCode: response.status,
+      checkedAt: new Date().toISOString(),
+    };
+  } catch (error) {
+    sagePosterHealth = {
+      status: "unhealthy",
+      checkedAt: new Date().toISOString(),
+      error: error.message,
+    };
+  } finally {
+    healthCheckInProgress = false;
+  }
+}
+
+app.get("/health", (req, res) => {
+  const healthy = sagePosterHealth.status === "healthy";
+  res.status(healthy ? 200 : 503).json({
+    status: healthy ? "healthy" : "unhealthy",
+    sagePoster: sagePosterHealth,
+  });
+});
+
 server.listen(port, () => {
   console.log("bot server is working");
+  if (sagePosterHealthUrl) {
+    void checkSagePosterHealth();
+    const healthCheckTimer = setInterval(
+      checkSagePosterHealth,
+      healthCheckIntervalMs,
+    );
+    healthCheckTimer.unref();
+  }
 });
 
 app.post("/webhook", async (req, res) => {

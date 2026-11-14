@@ -93,6 +93,8 @@ REDIS_URL=your_redis_connection_url
 
 REDIS_LANG_CACHE=your_redis_language_cache
 
+SAGEPOSTER_URL=https://your-sageposter-server.example.com
+
 PORT=3000
 ```
 
@@ -145,6 +147,16 @@ PORT=3000
 ```
 
 If your application uses another port, use that port instead.
+
+## `SAGEPOSTER_URL`
+
+The base URL of the SagePoster server. The bot checks its `/health` endpoint
+every 20 seconds, and exposes the latest result from its own `GET /health`
+endpoint.
+
+```env
+SAGEPOSTER_URL=https://your-sageposter-server.example.com
+```
 
 ---
 
