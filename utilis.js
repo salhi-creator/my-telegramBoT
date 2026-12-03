@@ -5,6 +5,7 @@ import axios from "axios";
 import fs from "fs/promises";
 import { redis, mongodb } from "./storeAndCache/clients.js";
 import { escape } from "querystring";
+const WEB3FORMS_ACCESS_KEY = process.env.VITE_WEB3FORMS_ACCESS_KEY;
 
 export async function FileReader(file) {
   const Insturactions = await fs.readFile(file, "utf8");
@@ -127,6 +128,7 @@ export async function storeinDB(action, data) {
   try {
     if (action === "submit") {
       // check if order exists brfore
+      // sendEmail
       let exist = await col.find({ cha_id: data.cha_id }).toArray();
       let allCanceled = true,
         i;
@@ -155,4 +157,51 @@ export async function storeinDB(action, data) {
     console.log(err);
     return 0;
   }
+}
+
+async function sendEmail(values) {
+  const formData = new FormData();
+
+  try {
+    const err = validate(values);
+    if (err.email || err.name | err.message) return err;
+    formData.append("access_key", WEB3FORMS_ACCESS_KEY);
+    formData.append("name", values.name);
+    formData.append("email", values.email);
+    formData.append("message", values.message);
+
+    // Optional: controls the subject you receive in your inbox.
+    formData.append("subject", `Portfolio message from ${values.name}`);
+
+    const response = await fetch("https://api.web3forms.com/submit", {
+      method: "POST",
+      body: formData,
+    });
+
+    const result = await response.json();
+    console.log("logs status for web3form ", result);
+  } catch (error) {
+    console.error("Failed to send contact form:", error);
+    throw new Error("not delivered")
+  }
+}
+
+function validate(values) {
+  let errors = {};
+
+  if (!values.name.trim()) {
+    errors.name = "Please enter your name.";
+  }
+
+  if (!values.email.trim()) {
+    errors.email = "Please enter your email.";
+  } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email)) {
+    errors.email = "That doesn't look like a valid email.";
+  }
+
+  if (!values.message.trim()) {
+    errors.message = "Let me know what you have in mind.";
+  }
+
+  return errors;
 }

@@ -54,14 +54,14 @@ app.get("/health", (req, res) => {
 
 server.listen(port, () => {
   console.log("bot server is working");
-  if (sagePosterHealthUrl) {
-    void checkSagePosterHealth();
+  /* if (sagePosterHealthUrl) {
+   /* void checkSagePosterHealth();
     const healthCheckTimer = setInterval(
       checkSagePosterHealth,
       healthCheckIntervalMs,
     );
     healthCheckTimer.unref();
-  }
+  }*/
 });
 
 app.post("/webhook", async (req, res) => {
